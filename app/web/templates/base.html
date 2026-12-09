@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sahte Alan Adı İzleme{% endblock %} · KBB</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{% if user %}
+<header class="top">
+  <a class="brand" href="/">KBB · Sahte Alan Adı İzleme</a>
+  <nav>
+    <a href="/">Adaylar</a>
+    <a href="/ekle">Manuel ekle</a>
+    <a href="/kaynaklar">Kaynaklar</a>
+    <a href="/beyaz-liste">Beyaz liste</a>
+    <a href="/denetim">Denetim kaydı</a>
+  </nav>
+  <form method="post" action="/logout" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <span class="muted">{{ user }}</span> <button class="link">Çıkış</button>
+  </form>
+</header>
+{% endif %}
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

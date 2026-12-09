@@ -1,0 +1,46 @@
+# =====================================================================
+#  Keşif (alan adı) puanlama kuralları
+#  Kural ekleme/değiştirme rehberi: docs/kural_rehberi.md
+#  version alanını her değişiklikte artırın; mevcut adaylar bir sonraki
+#  görüldüklerinde yeni sürümle yeniden puanlanır.
+# =====================================================================
+version: 1
+
+# Bu skorun altındaki alan adları aday olarak kaydedilmez.
+min_candidate_score: 30
+
+# false: "belediye-yardim.com" gibi Kayseri'ye özgü bir bağ (kayseri / kişi adı /
+# resmi etiket) içermeyen alan adları aday yapılmaz. Kurum odaklı kapsam için false bırakın.
+weak_only_candidates: false
+
+weights:
+  strong_keyword: 30        # "kayseri" geçiyor
+  person_strong: 40         # "buyukkilic" geçiyor
+  person_weak: 10           # "memduh" geçiyor (yalnız destekleyici)
+  fuzzy_keyword: 25         # "kayserl", "kaysery", "buyukklic" gibi 1 harf farklı
+  official_label_reuse: 30  # resmi alan adı etiketi ("kaski") başka yerde kullanılmış
+  weak_keyword: 10          # kbb / buyuksehir / belediye / erciyes (en fazla 2 kez)
+  topic_with_anchor: 35     # güçlü kelime/kişi + konu kelimesi
+  topic_with_weak: 20       # yalnız zayıf kelime + konu kelimesi
+  extra_topic: 5            # her ek konu kelimesi (en fazla 2)
+  official_mimic: 10        # "gov", "beltr" vb. (bir kelimeyle birlikte)
+  homoglyph: 15             # Kiril/Yunan benzeri karakter kullanımı
+  idn: 5                    # punycode (xn--) alan adı
+  leet: 5                   # 0->o, 1->i gibi rakam ikamesiyle eşleşme
+  suspicious_tld: 5
+  typosquat: 20             # typosquat üretecinden gelip kayıtlı çıktı
+  combosquat: 10            # combosquat üretecinden gelip kayıtlı çıktı
+
+limits:
+  weak_keyword_max: 2
+  extra_topic_max: 2
+
+fuzzy:
+  max_distance: 1           # Levenshtein mesafesi
+  min_keyword_length: 6     # bundan kısa kelimeler için bulanık arama yapılmaz
+
+levels:                     # skor >= eşik
+  Düşük: 0
+  Orta: 45
+  Yüksek: 65
+  Kritik: 85

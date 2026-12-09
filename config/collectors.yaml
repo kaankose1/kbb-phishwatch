@@ -1,0 +1,88 @@
+# =====================================================================
+#  Keşif kaynakları (collector) – her biri bağımsız açılıp kapatılabilir
+# =====================================================================
+
+ct_stream:
+  enabled: true
+  # Docker Compose içindeki kendi certstream sunucumuz. Harici bir sunucu
+  # kullanmak isterseniz URL'yi değiştirin.
+  url: "ws://certstream:8080/"
+  heartbeat_minutes: 10
+
+crtsh:
+  enabled: true
+  interval_minutes: 60
+  lookback_days: 3          # yalnız son N günde düzenlenen sertifikalar
+  timeout_seconds: 90
+  # crt.sh "identity" sorguları (% joker). Kısa/genel kelimeler crt.sh'i zaman
+  # aşımına düşürür; yalnız ayırt edici kelimeleri yazın.
+  queries:
+    - "%kayseri%"
+    - "%buyukkilic%"
+
+permutations:
+  enabled: true
+  interval_minutes: 360
+  concurrency: 100
+  # Typosquat: harf hatası/homoglif/tire varyasyonları üretilecek etiketler
+  typo_labels:
+    - kayseri
+    - kayseribel
+    - kayseribb
+  # Combosquat: anchor × konu kelimesi (watchlist.yaml topics) × ayraç × TLD
+  combo_anchors:
+    - kayseri
+    - kayseribb
+    - kayseribel
+    - kayseribuyuksehir
+    - kbb
+    - buyukkilic
+    - memduhbuyukkilic
+  separators: ["", "-"]
+  tlds:
+    - com
+    - net
+    - org
+    - info
+    - biz
+    - tr
+    - com.tr
+    - net.tr
+    - org.tr
+    - gen.tr
+    - web.tr
+    - online
+    - site
+    - xyz
+    - top
+    - shop
+    - live
+    - click
+    - icu
+    - store
+    - website
+    - sbs
+    - cfd
+
+nrd_files:
+  enabled: true
+  interval_minutes: 60
+  # NRD (yeni kayıtlı alan adı) listelerini bu klasöre .txt olarak bırakın
+  # (her satırda bir alan adı). İşlenen dosyalar "islenen/" altına taşınır.
+  directory: "/data/nrd"
+
+reenrich:
+  enabled: true
+  interval_minutes: 60
+  max_age_hours: 24         # bu süreden eski zenginleştirmeler yenilenir
+  batch_size: 300
+
+enrichment:
+  # Sertifikayı doğrudan sunucudan almak için yalnızca TLS el sıkışması yapılır
+  # (HTTP isteği gönderilmez). Kapatırsanız yalnız CT verisi kullanılır.
+  tls_handshake: true
+  ip_info_cache_days: 7
+  registration_cache_days: 7
+  # Bundan fazla alan adının paylaştığı pivotlar (ör. Cloudflare NS) "yaygın"
+  # sayılır ve ilişki görünümünde gösterilmez.
+  pivot_common_threshold: 200

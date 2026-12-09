@@ -1,0 +1,184 @@
+# KBB Sahte Alan Adı İzleme – Faz 1
+# Kurulum: ./kurulum.sh   (ya da README'deki elle kurulum adımları)
+
+x-app: &app
+  build: .
+  image: kbb-phishwatch:latest
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://phishwatch:${POSTGRES_PASSWORD:?.env dosyasında POSTGRES_PASSWORD gerekli}@postgres:5432/phishwatch
+    REDIS_URL: redis://:${REDIS_PASSWORD:?.env dosyasında REDIS_PASSWORD gerekli}@redis:6379/0
+    DNS_RESOLVER: 172.30.20.53
+  volumes:
+    - ./config:/app/config:ro
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: phishwatch
+      POSTGRES_USER: phishwatch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [core]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phishwatch -d phishwatch"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?}", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    networks: [core]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+
+  # Yerel özyinelemeli DNS (typosquat taraması kurum DNS'ini kullanmaz)
+  unbound:
+    build: ./docker/unbound
+    image: kbb-phishwatch-unbound:latest
+    restart: unless-stopped
+    networks:
+      egress:
+        ipv4_address: 172.30.20.53
+
+  # Kendi Certificate Transparency akış sunucumuz
+  certstream:
+    image: 0rickyy0/certstream-server-go:latest
+    restart: unless-stopped
+    volumes:
+      - ./docker/certstream/config.yaml:/app/config.yaml:ro
+    networks: [egress]
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    networks: [core]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["uvicorn", "app.web.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    ports:
+      # Varsayılan yalnız sunucunun kendisinden erişim. Kurum içi ağdan erişim için
+      # .env içinde PANEL_BIND değerini sunucunun iç IP adresi yapın.
+      - "${PANEL_BIND:-127.0.0.1}:${PANEL_PORT:-8080}:8000"
+    networks: [core, panel]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "-Q", "default,enrich,discovery",
+              "--concurrency", "4", "--loglevel", "INFO"]
+    volumes:
+      - ./config:/app/config:ro
+      - ./data/nrd:/data/nrd
+    dns: [172.30.20.53]
+    networks: [core, egress]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      unbound:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "app.tasks.celery_app", "beat", "--loglevel", "INFO",
+              "--schedule", "/tmp/celerybeat-schedule"]
+    networks: [core]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  collector-ct:
+    <<: *app
+    command: ["python", "-m", "app.collectors.certstream"]
+    dns: [172.30.20.53]
+    networks: [core, egress]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      certstream:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  # Testler:  docker compose --profile test run --rm test
+  test:
+    <<: *app
+    profiles: ["test"]
+    restart: "no"
+    build:
+      context: .
+      args:
+        INSTALL_DEV: "1"
+    image: kbb-phishwatch-test:latest
+    read_only: false
+    environment:
+      TEST_DATABASE_URL: postgresql+psycopg://phishwatch:${POSTGRES_PASSWORD:?}@postgres:5432/phishwatch_test
+      DATABASE_URL: postgresql+psycopg://phishwatch:${POSTGRES_PASSWORD:?}@postgres:5432/phishwatch_test
+      REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/1
+    command: ["python", "-m", "pytest", "-q"]
+    networks: [core]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+networks:
+  core:
+    internal: true          # internete çıkışı yok
+    ipam:
+      config: [{subnet: 172.30.10.0/24}]
+  egress:                   # yalnız internete çıkış gereken servisler
+    ipam:
+      config: [{subnet: 172.30.20.0/24}]
+  panel:                    # panelin port yayını için
+    ipam:
+      config: [{subnet: 172.30.30.0/24}]
+
+volumes:
+  pgdata:
+  redisdata:

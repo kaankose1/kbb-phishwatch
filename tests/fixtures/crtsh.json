@@ -1,0 +1,14 @@
+[
+  {"issuer_ca_id": 295815, "issuer_name": "C=US, O=Let's Encrypt, CN=R10", "common_name": "kayseri-destek-basvuru.com",
+   "name_value": "kayseri-destek-basvuru.com\nwww.kayseri-destek-basvuru.com", "id": 15500000001,
+   "entry_timestamp": "2026-12-08T09:15:00.123", "not_before": "2026-12-08T08:15:00", "not_after": "2027-03-08T08:15:00",
+   "serial_number": "03aa"},
+  {"issuer_ca_id": 295815, "issuer_name": "C=US, O=Let's Encrypt, CN=R10", "common_name": "eski-kayseri-site.com",
+   "name_value": "eski-kayseri-site.com", "id": 15400000001,
+   "entry_timestamp": "2026-11-20T09:15:00.123", "not_before": "2026-11-20T08:15:00", "not_after": "2027-02-18T08:15:00",
+   "serial_number": "03bb"},
+  {"issuer_ca_id": 1, "issuer_name": "C=TR, O=Ornek CA", "common_name": "kayseri-yardim.site",
+   "name_value": "kayseri-yardim.site\nadmin@kayseri-yardim.site", "id": 15500000002,
+   "entry_timestamp": "2026-12-09T01:00:00", "not_before": "2026-12-09T00:00:00", "not_after": "2027-12-09T00:00:00",
+   "serial_number": "03cc"}
+]

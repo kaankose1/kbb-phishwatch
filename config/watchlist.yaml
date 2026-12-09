@@ -1,0 +1,84 @@
+# =====================================================================
+#  Referans (beyaz liste / korunan değerler) verisi
+#  Bu dosya değiştiğinde servisleri yeniden başlatmanız yeterlidir:
+#     docker compose restart worker collector-ct api
+# =====================================================================
+
+# Resmi alan adları: alan adının kendisi VE tüm alt alan adları hariç tutulur.
+official_domains:
+  - kayseri.bel.tr          # Kayseri Büyükşehir Belediyesi
+  - kaski.gov.tr            # KASKİ
+  - kayseriulasim.com.tr    # Kayseri Ulaşım A.Ş.
+  - kayseri.gov.tr          # Kayseri Valiliği
+
+# Ek beyaz liste (panelden "Yanlış pozitif → beyaz listeye ekle" yapılanlar
+# veritabanında tutulur; buraya kalıcı olanları yazabilirsiniz).
+allowlist: []
+
+# Güçlü korunan kelimeler: tek başına aday üretir (düşük skorla),
+# konu kelimesiyle birlikte yüksek skor alır. Normalize edilmiş (Türkçe karaktersiz,
+# küçük harf) yazın.
+strong_keywords:
+  - kayseri
+
+# Zayıf / belirsiz kelimeler: TEK BAŞINA aday üretmez; yalnızca konu kelimesiyle
+# birlikte veya güçlü bir kelimenin yanında puan katar.
+#   kbb      -> Konya/Kocaeli BB ve "kulak burun boğaz" ile karışır
+#   erciyes  -> Erciyes Üniversitesi vb.
+weak_keywords:
+  - kbb
+  - buyuksehir
+  - belediye
+  - erciyes
+
+# Korunan kişiler. strong: tek başına anlamlı; weak: yaygın ad, yalnızca destekleyici.
+persons:
+  - name: "Memduh Büyükkılıç"
+    strong: [memduhbuyukkilic, buyukkilic, mbuyukkilic]
+    weak: [memduh]
+
+# Konu (vaat) kelimeleri
+topics:
+  - destek
+  - yardim
+  - sosyalyardim
+  - basvuru
+  - odeme
+  - hibe
+  - kart
+  - kira
+  - komur
+  - gida
+  - edevlet
+  - erzak
+  - nakdi
+  - burs
+  - kampanya
+  - iade
+
+# Resmi kurum taklidi belirteçleri (bir kelimeyle birlikte görüldüğünde ek puan)
+official_mimic_tokens:
+  - gov
+  - govtr
+  - beltr
+  - resmi
+
+# Şüpheli kabul edilen TLD'ler (küçük ek puan)
+suspicious_tlds:
+  - online
+  - site
+  - xyz
+  - top
+  - shop
+  - live
+  - click
+  - icu
+  - store
+  - website
+  - space
+  - fun
+  - sbs
+  - cfd
+  - lat
+  - info
+  - buzz

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "macros.html" import level_badge, status_badge %}
+{% block title %}{{ d.fqdn }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1 class="mono">{{ d.fqdn }}</h1>
+  <div>{{ level_badge(d.level, d.score) }} {{ status_badge(d.status) }}</div>
+</div>
+{% if d.is_idn %}<p>Unicode görünüm: <strong>{{ d.unicode_fqdn }}</strong></p>{% endif %}
+
+<div class="cols">
+<section class="card">
+  <h2>Neden yakalandı?</h2>
+  <table class="kv reasons">
+    {% for r in d.reasons %}<tr><td>{{ r.text }}</td><td class="right">+{{ r.weight }}</td></tr>{% endfor %}
+    <tr class="total"><td>Toplam (en fazla 100)</td><td class="right">{{ d.score }}</td></tr>
+  </table>
+  <p class="muted small">Kayıt edilebilir alan adı: <span class="mono">{{ d.registered_domain }}</span> · kural sürümü {{ d.rules_version }}</p>
+</section>
+
+<section class="card">
+  <h2>Durum</h2>
+  <form method="post" action="/domains/{{ d.id }}/durum">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Yeni durum
+      <select name="durum">{% for t in transitions %}<option value="{{ t }}">{{ STATUS_LABELS[t] }}</option>{% endfor %}</select>
+    </label>
+    <label>Not <textarea name="not" rows="2" maxlength="1000"></textarea></label>
+    <label class="check"><input type="checkbox" name="beyaz_liste" value="1"> Yanlış pozitifse <span class="mono">{{ d.registered_domain }}</span> beyaz listeye eklensin</label>
+    <button class="primary">Kaydet</button>
+  </form>
+  <form method="post" action="/domains/{{ d.id }}/zenginlestir" class="mt">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button>Zenginleştirmeyi yenile</button>
+    <span class="muted small">Son: {{ d.last_enriched_at|tarih }}</span>
+  </form>
+  {% if d.notes %}<h3>Notlar</h3><pre class="notes">{{ d.notes }}</pre>{% endif %}
+</section>
+</div>
+
+<div class="cols">
+<section class="card">
+  <h2>DNS</h2>
+  {% set snap = dns_hist[0] if dns_hist else none %}
+  {% if snap %}
+  <table class="kv">
+    <tr><td>Yanıt</td><td>{{ snap.rcode }}</td></tr>
+    <tr><td>A</td><td class="mono">{% for ip in snap.a %}{{ ip }}{% set i = ip_infos.get(ip) %}{% if i %} <span class="muted">AS{{ i.asn }} {{ i.as_name or '' }} [{{ i.country or '?' }}]</span>{% endif %}<br>{% else %}—{% endfor %}</td></tr>
+    <tr><td>AAAA</td><td class="mono">{% for ip in snap.aaaa %}{{ ip }}{% set i = ip_infos.get(ip) %}{% if i %} <span class="muted">AS{{ i.asn }} {{ i.as_name or '' }}</span>{% endif %}<br>{% else %}—{% endfor %}</td></tr>
+    <tr><td>CNAME</td><td class="mono">{{ snap.cname|join(', ') or '—' }}</td></tr>
+    <tr><td>MX</td><td class="mono">{{ snap.mx|join(', ') or '—' }}</td></tr>
+    <tr><td>NS</td><td class="mono">{{ snap.ns|join(', ') or '—' }}</td></tr>
+    <tr><td>Geçerlilik</td><td class="small">{{ snap.first_seen|tarih }} → {{ snap.last_seen|tarih }}</td></tr>
+  </table>
+  {% if dns_hist|length > 1 %}
+  <details><summary>DNS değişiklik geçmişi ({{ dns_hist|length }})</summary>
+    <table class="grid small">
+    <tr><th>Aralık</th><th>Yanıt</th><th>A</th><th>NS</th></tr>
+    {% for s in dns_hist %}<tr><td>{{ s.first_seen|tarih }} → {{ s.last_seen|tarih }}</td><td>{{ s.rcode }}</td><td class="mono">{{ s.a|join(', ') }}</td><td class="mono">{{ s.ns|join(', ') }}</td></tr>{% endfor %}
+    </table>
+  </details>
+  {% endif %}
+  {% else %}<p class="muted">Henüz zenginleştirilmedi.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Kayıt (WHOIS / RDAP)</h2>
+  {% if reg %}
+  <table class="kv">
+    <tr><td>Kaynak</td><td>{{ reg.source|upper }} · {{ reg.fetched_at|tarih }}</td></tr>
+    {% if reg.error %}<tr><td>Hata</td><td class="warn">{{ reg.error }}</td></tr>{% endif %}
+    <tr><td>Kayıt tarihi</td><td>{{ reg.registered_at|tarih }}</td></tr>
+    <tr><td>Bitiş</td><td>{{ reg.expires_at|tarih }}</td></tr>
+    <tr><td>Kayıt firması</td><td>{{ reg.registrar or '—' }}</td></tr>
+    <tr><td>Abuse e-posta</td><td class="mono">{{ reg.abuse_email or '—' }}</td></tr>
+    <tr><td>Abuse telefon</td><td class="mono">{{ reg.abuse_phone or '—' }}</td></tr>
+  </table>
+  {% if reg.raw %}<details><summary>Ham çıktı</summary><pre class="raw">{{ reg.raw }}</pre></details>{% endif %}
+  {% else %}<p class="muted">Henüz sorgulanmadı.</p>{% endif %}
+</section>
+</div>
+
+<section class="card">
+  <h2>Sertifikalar</h2>
+  {% if certs %}
+  <table class="grid small">
+    <tr><th>Veren</th><th>Konu</th><th>Geçerlilik</th><th>SAN</th><th>Kaynak</th><th>SHA-256</th></tr>
+    {% for c in certs %}
+    <tr><td>{{ c.issuer_org or '' }} {{ c.issuer_cn or '' }}</td><td class="mono">{{ c.subject_cn or '' }}</td>
+      <td>{{ c.not_before|tarih }} → {{ c.not_after|tarih }}</td>
+      <td class="mono">{{ c.san[:8]|join(', ') }}{% if c.san|length > 8 %} … (+{{ c.san|length - 8 }}){% endif %}</td>
+      <td>{{ c.source }}{% if c.ct_log %}<div class="muted">{{ c.ct_log }}</div>{% endif %}</td>
+      <td class="mono tiny">{{ c.sha256 }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Sertifika kaydı yok.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>İlişkili alan adları</h2>
+  {% set any_rel = namespace(v=false) %}
+  {% for p in related %}
+    {% if p.domains %}{% set any_rel.v = true %}
+    <h3>{{ {'ip':'Aynı IP','ns':'Aynı NS','mx':'Aynı MX','cert':'Aynı sertifika','registrar':'Aynı kayıt firması'}.get(p.kind, p.kind) }}: <span class="mono">{{ p.value[:80] }}</span> <span class="muted">({{ p.count }})</span></h3>
+    <ul class="rel">{% for r in p.domains %}<li><a class="mono" href="/domains/{{ r.id }}">{{ r.fqdn }}</a> <span class="muted">{{ r.score }} · {{ STATUS_LABELS.get(r.status) }}</span></li>{% endfor %}</ul>
+    {% endif %}
+  {% endfor %}
+  {% if not any_rel.v %}<p class="muted">Ortak IP/NS/sertifika/kayıt firması paylaşan başka aday yok.</p>{% endif %}
+  {% set common = related|selectattr('common')|list %}
+  {% if common %}<p class="muted small">Yaygın olduğu için gösterilmeyen pivotlar: {% for p in common %}{{ p.kind }}={{ p.value[:40] }} ({{ p.count }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</section>
+
+<div class="cols">
+<section class="card">
+  <h2>Görülme kayıtları</h2>
+  <table class="grid small">
+    <tr><th>Zaman</th><th>Kaynak</th><th>Ayrıntı</th></tr>
+    {% for s in sightings %}
+    <tr><td>{{ s.seen_at|tarih }}</td><td>{{ SOURCE_LABELS.get(s.source, s.source) }}</td>
+      <td class="mono tiny">{% if s.raw %}{% if s.raw.cert %}{{ s.raw.cert.issuer_org or '' }} · {{ s.raw.cert.ct_log or '' }}{% elif s.raw.permutation %}{{ s.raw.permutation }}{% elif s.raw.crtsh %}crt.sh #{{ s.raw.crtsh.crtsh_id }}{% else %}{{ s.raw }}{% endif %}{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+<section class="card">
+  <h2>İşlem geçmişi</h2>
+  {% if history %}
+  <table class="grid small">
+    {% for h in history %}<tr><td>{{ h.at|tarih }}</td><td>{{ h.actor }}</td><td>{{ h.action }}</td><td class="tiny mono">{{ h.detail }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">Kayıt yok.</p>{% endif %}
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Denetim kaydı{% endblock %}
+{% block content %}
+<h1>Denetim kaydı</h1>
+<table class="grid small">
+  <tr><th>Zaman</th><th>Kullanıcı</th><th>İşlem</th><th>Hedef</th><th>Ayrıntı</th><th>IP</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.at|tarih }}</td><td>{{ r.actor }}</td><td>{{ r.action }}</td><td class="mono">{{ r.target or '' }}</td><td class="mono tiny">{{ r.detail }}</td><td class="mono">{{ r.ip or '' }}</td></tr>
+  {% endfor %}
+</table>
+<div class="pager">{% if sayfa > 1 %}<a href="/denetim?sayfa={{ sayfa - 1 }}">← Önceki</a>{% endif %}{% if rows|length == 100 %}<a href="/denetim?sayfa={{ sayfa + 1 }}">Sonraki →</a>{% endif %}</div>
+{% endblock %}

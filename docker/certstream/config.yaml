@@ -1,0 +1,32 @@
+# certstream-server-go yapılandırması (yalnız Compose iç ağında yayın yapar)
+webserver:
+  listen_addr: "0.0.0.0"
+  listen_port: 8080
+  real_ip: false
+  whitelist: []
+  full_url: "/full-stream"
+  lite_url: "/"
+  domains_only_url: "/domains-only"
+  cert_path: ""
+  cert_key_path: ""
+  compression_enabled: false
+
+prometheus:
+  enabled: false
+  listen_addr: "0.0.0.0"
+  listen_port: 8081
+  metrics_url: "/metrics"
+  expose_system_metrics: false
+  real_ip: false
+  whitelist: []
+
+general:
+  disable_default_logs: false
+  buffer_sizes:
+    websocket: 300
+    ctlog: 1000
+    broadcastmanager: 10000
+  drop_old_logs: true
+  recovery:
+    enabled: false
+    ct_index_file: "/tmp/ct_index.json"

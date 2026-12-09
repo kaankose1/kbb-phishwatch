@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Kaynaklar{% endblock %}
+{% block content %}
+<h1>Keşif kaynakları</h1>
+<p class="muted">Açma/kapama ve aralıklar: <code>config/collectors.yaml</code> (değişiklikten sonra <code>docker compose restart</code>).</p>
+{% for name, title in [('ct_stream','Certificate Transparency (canlı akış)'),('crtsh','crt.sh (periyodik)'),('permutations','Typosquat / Combosquat DNS taraması'),('nrd_files','NRD listeleri (dosya)')] %}
+<section class="card">
+  <h2>{{ title }} {% if cfg.get(name, {}).get('enabled') %}<span class="tag ok">Açık</span>{% else %}<span class="tag">Kapalı</span>{% endif %}</h2>
+  {% if runs[name] %}
+  <table class="grid small">
+    <tr><th>Başlangıç</th><th>Bitiş</th><th>Sonuç</th><th>İstatistik</th></tr>
+    {% for r in runs[name] %}
+    <tr><td>{{ r.started_at|tarih }}</td><td>{{ r.finished_at|tarih }}</td>
+      <td>{% if r.ok %}Başarılı{% elif r.ok is none %}Sürüyor{% else %}<span class="warn" title="{{ r.error }}">Hata</span>{% endif %}</td>
+      <td class="mono tiny">{{ r.stats }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Henüz çalışmadı.</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

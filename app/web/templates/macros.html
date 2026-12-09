@@ -1,0 +1,6 @@
+{% macro level_badge(level, score) -%}
+<span class="badge lvl-{{ level|lower|replace('ü','u')|replace('ş','s')|replace('ı','i') }}">{{ score }} · {{ level }}</span>
+{%- endmacro %}
+{% macro status_badge(status) -%}
+<span class="status st-{{ status }}">{{ STATUS_LABELS.get(status, status) }}</span>
+{%- endmacro %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Manuel ekle{% endblock %}
+{% block content %}
+<h1>Manuel / ihbar ile alan adı ekle</h1>
+<form method="post" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Alan adları (her satıra bir tane, en fazla 200)
+    <textarea name="alan_adlari" rows="8" class="mono" placeholder="kayseri-destek-basvuru.com&#10;https://ornek.site/basvuru"></textarea></label>
+  <label>Not / ihbar kaynağı <input name="not" maxlength="300" placeholder="ör. ALO 153 ihbarı, 09.12.2026"></label>
+  <button class="primary">Ekle</button>
+  <p class="muted small">Skor eşiği aranmaz; resmi alan adları ve beyaz listedekiler eklenmez. Eklenen alan adları otomatik olarak zenginleştirilir.</p>
+</form>
+{% if results %}
+<table class="grid">
+  <tr><th>Alan adı</th><th>Sonuç</th></tr>
+  {% for name, msg, id in results %}
+  <tr><td class="mono">{% if id %}<a href="/domains/{{ id }}">{{ name }}</a>{% else %}{{ name }}{% endif %}</td><td>{{ msg }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

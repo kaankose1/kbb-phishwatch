@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "macros.html" import level_badge, status_badge %}
+{% block title %}Adaylar{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Aday alan adları <span class="muted">({{ total }})</span></h1>
+  <div class="counts">
+    {% for k, label in STATUS_LABELS.items() %}
+      <a href="/?durum={{ k }}" class="status st-{{ k }}">{{ label }}: {{ counts.get(k, 0) }}</a>
+    {% endfor %}
+  </div>
+</div>
+<form method="get" class="filters card">
+  <label>Ara <input name="q" value="{{ f.q }}" placeholder="alan adı"></label>
+  <label>En düşük skor <input type="number" name="min_skor" min="0" max="100" value="{{ f.min_skor }}"></label>
+  <label>Kaynak
+    <select name="kaynak"><option value="">Tümü</option>
+    {% for k, v in SOURCE_LABELS.items() %}<option value="{{ k }}" {% if f.kaynak == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select></label>
+  <label>Durum
+    <select name="durum"><option value="">Tümü</option>
+    {% for k, v in STATUS_LABELS.items() %}<option value="{{ k }}" {% if f.durum == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select></label>
+  <label>İlk görülme
+    <select name="gun">
+      {% for g, t in [(0,'Tümü'),(1,'Son 24 saat'),(3,'Son 3 gün'),(7,'Son 7 gün'),(30,'Son 30 gün')] %}
+      <option value="{{ g }}" {% if f.gun == g %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select></label>
+  <label>Sırala
+    <select name="sirala">
+      {% for k, t in [('son','Son görülme'),('ilk','İlk görülme'),('skor','Skor')] %}
+      <option value="{{ k }}" {% if f.sirala == k %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select></label>
+  <button class="primary">Filtrele</button> <a href="/" class="muted">Temizle</a>
+</form>
+<table class="grid">
+  <thead><tr><th>Alan adı</th><th>Skor</th><th>Durum</th><th>Kaynak</th><th>Çözümleniyor</th><th>İlk görülme</th><th>Son görülme</th></tr></thead>
+  <tbody>
+  {% for d in rows %}
+  <tr>
+    <td><a href="/domains/{{ d.id }}" class="mono">{{ d.fqdn }}</a>{% if d.is_idn %}<div class="muted small">{{ d.unicode_fqdn }}</div>{% endif %}</td>
+    <td>{{ level_badge(d.level, d.score) }}</td>
+    <td>{{ status_badge(d.status) }}</td>
+    <td class="small">{% for s in sources.get(d.id, []) %}<span class="tag">{{ SOURCE_LABELS.get(s, s) }}</span>{% endfor %}</td>
+    <td>{% if d.is_resolving is none %}<span class="muted">?</span>{% elif d.is_resolving %}Evet{% else %}<span class="muted">Hayır</span>{% endif %}</td>
+    <td class="small">{{ d.first_seen|tarih }}</td>
+    <td class="small">{{ d.last_seen|tarih }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="muted center">Kayıt yok.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if pages > 1 %}
+<div class="pager">
+  {% set qs = 'q=' ~ f.q|urlencode ~ '&min_skor=' ~ f.min_skor ~ '&kaynak=' ~ f.kaynak ~ '&durum=' ~ f.durum ~ '&gun=' ~ f.gun ~ '&sirala=' ~ f.sirala %}
+  {% if sayfa > 1 %}<a href="/?{{ qs }}&sayfa={{ sayfa - 1 }}">← Önceki</a>{% endif %}
+  <span>Sayfa {{ sayfa }} / {{ pages }}</span>
+  {% if sayfa < pages %}<a href="/?{{ qs }}&sayfa={{ sayfa + 1 }}">Sonraki →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

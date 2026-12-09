@@ -1,0 +1,24 @@
+{
+  "message_type": "certificate_update",
+  "data": {
+    "update_type": "PrecertLogEntry",
+    "cert_index": 712420366,
+    "cert_link": "https://ct.googleapis.com/logs/us1/argon2026h1/ct/v1/get-entries?start=712420366&end=712420366",
+    "seen": 1765280000.123,
+    "source": {"name": "Google 'Argon2026h1' log", "url": "https://ct.googleapis.com/logs/us1/argon2026h1/"},
+    "leaf_cert": {
+      "all_domains": ["*.kayseri-sosyalyardim.online", "kayseri-sosyalyardim.online", "portal.kayseri.bel.tr", "ornek-cicekci.com"],
+      "issuer": {"C": "US", "CN": "R11", "O": "Let's Encrypt", "aggregated": "/C=US/CN=R11/O=Let's Encrypt"},
+      "subject": {"CN": "kayseri-sosyalyardim.online", "aggregated": "/CN=kayseri-sosyalyardim.online"},
+      "not_before": 1765276400,
+      "not_after": 1773052400,
+      "serial_number": "04A1B2C3D4E5F60718293A4B5C6D7E8F9A0B",
+      "fingerprint": "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD",
+      "sha1": "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD",
+      "sha256": "0A:1B:2C:3D:4E:5F:60:71:82:93:A4:B5:C6:D7:E8:F9:0A:1B:2C:3D:4E:5F:60:71:82:93:A4:B5:C6:D7:E8:F9",
+      "signature_algorithm": "sha256, rsa",
+      "is_ca": false,
+      "extensions": {}
+    }
+  }
+}
